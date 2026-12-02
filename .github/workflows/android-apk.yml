@@ -56,13 +56,14 @@ jobs:
           node scripts/prepare-android.mjs
           npx cap sync android
 
-      - name: Cache Gradle packages and wrapper
+      - name: Cache Gradle packages, wrapper and debug keystore
         uses: actions/cache@v4
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-${{ hashFiles('android/**/*.gradle*', 'android/**/gradle-wrapper.properties') }}
+            ~/.android/debug.keystore
+          key: ${{ runner.os }}-gradle-v2-${{ hashFiles('android/**/*.gradle*', 'android/**/gradle-wrapper.properties') }}
           restore-keys: |
             ${{ runner.os }}-gradle-
 
@@ -111,12 +112,13 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --max-workers=2
 
-      - name: Print Debug Keystore SHA-1 for Firebase Console
+      - name: Print APK SHA-1 for Firebase Console
         run: |
-          if [ -f "$HOME/.android/debug.keystore" ]; then
-            echo "### Empreinte SHA-1 de l'APK Debug (à ajouter dans Firebase Console)" >> "$GITHUB_STEP_SUMMARY"
-            keytool -list -v -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android -keypass android | grep -E "SHA1:|SHA256:" >> "$GITHUB_STEP_SUMMARY" || true
-          fi
+          APK_PATH="android/app/build/outputs/apk/debug/app-debug.apk"
+          echo "### Empreinte SHA-1 de l'APK Debug (à copier dans Firebase Console)" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          keytool -printcert -jarfile "$APK_PATH" | grep -E "SHA1:|SHA256:" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
