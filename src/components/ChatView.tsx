@@ -93,9 +93,19 @@ interface SpeechRecognitionInstance {
 function toDateObj(ts: unknown): Date | null {
   if (!ts) return null;
   if (ts instanceof Date) return ts;
-  if (typeof ts === 'object' && ts !== null && 'toDate' in ts) {
-    const fn = (ts as { toDate?: () => Date }).toDate;
-    if (typeof fn === 'function') return fn();
+  if (typeof ts === 'string' || typeof ts === 'number') {
+    const parsed = new Date(ts);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  }
+  if (typeof ts === 'object' && ts !== null) {
+    const maybeTs = ts as { toDate?: () => Date; seconds?: number; _seconds?: number };
+    if (typeof maybeTs.toDate === 'function') {
+      return maybeTs.toDate();
+    }
+    const secs = typeof maybeTs.seconds === 'number' ? maybeTs.seconds : maybeTs._seconds;
+    if (typeof secs === 'number') {
+      return new Date(secs * 1000);
+    }
   }
   return null;
 }

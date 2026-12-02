@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">EntreDeux</string>
+    <string name="title_activity_main">EntreDeux</string>
+    <string name="package_name">com.entredeux.app</string>
+    <string name="custom_url_scheme">com.entredeux.app</string>
+</resources>

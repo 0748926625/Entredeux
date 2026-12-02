@@ -148,6 +148,36 @@ function safeTrim(value: unknown, maxLen: number): string {
 const app = express();
 app.use(express.json({ limit: '8mb' }));
 
+// Allow explicit Capacitor WebView origins and configured APP_URL on /api/*
+const allowedOrigins = new Set<string>([
+  'capacitor://localhost',
+  'https://localhost',
+  'http://localhost',
+]);
+if (process.env.APP_URL) {
+  try {
+    allowedOrigins.add(new URL(process.env.APP_URL).origin);
+  } catch {
+    // Ignore malformed APP_URL
+  }
+}
+
+app.use('/api', (req: Request, res: Response, next: NextFunction) => {
+  const origin = req.headers.origin;
+  if (origin && allowedOrigins.has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  }
+  if (req.method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
+  next();
+});
+
 // Health check
 app.get('/api/health', (_req: Request, res: Response) => {
   res.json({ ok: true });

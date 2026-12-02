@@ -1,5 +1,17 @@
+import { Capacitor } from '@capacitor/core';
 import { auth } from '../firebase';
 import type { AiResponseMode, NativeLanguage, TranslationResult } from '../types';
+
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
+
+function buildApiUrl(path: string): string {
+  if (Capacitor.isNativePlatform() && !API_BASE_URL) {
+    throw new Error(
+      'URL du serveur backend non configurée (VITE_API_BASE_URL manquante lors du build APK).'
+    );
+  }
+  return `${API_BASE_URL}${path}`;
+}
 
 async function getAuthHeaders(): Promise<Record<string, string>> {
   const user = auth.currentUser;
@@ -19,7 +31,7 @@ export async function translateMessageApi(params: {
   context?: string;
 }): Promise<TranslationResult> {
   const headers = await getAuthHeaders();
-  const resp = await fetch('/api/translate', {
+  const resp = await fetch(buildApiUrl('/api/translate'), {
     method: 'POST',
     headers,
     body: JSON.stringify(params),
@@ -51,7 +63,7 @@ export async function sendAiChatApi(params: {
   keyExpressionExample: string;
 }> {
   const headers = await getAuthHeaders();
-  const resp = await fetch('/api/ai-chat', {
+  const resp = await fetch(buildApiUrl('/api/ai-chat'), {
     method: 'POST',
     headers,
     body: JSON.stringify(params),
@@ -79,7 +91,7 @@ export async function transcribeAudioApi(params: {
   languageHint: NativeLanguage;
 }): Promise<string> {
   const headers = await getAuthHeaders();
-  const resp = await fetch('/api/transcribe', {
+  const resp = await fetch(buildApiUrl('/api/transcribe'), {
     method: 'POST',
     headers,
     body: JSON.stringify(params),
@@ -97,7 +109,7 @@ export async function synthesizeTtsApi(params: {
   voiceName?: string;
 }): Promise<{ audioBase64: string; mimeType: string }> {
   const headers = await getAuthHeaders();
-  const resp = await fetch('/api/tts', {
+  const resp = await fetch(buildApiUrl('/api/tts'), {
     method: 'POST',
     headers,
     body: JSON.stringify(params),
