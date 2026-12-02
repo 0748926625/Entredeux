@@ -62,9 +62,11 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-            ~/.android/debug.keystore
-          key: ${{ runner.os }}-gradle-v2-${{ hashFiles('android/**/*.gradle*', 'android/**/gradle-wrapper.properties') }}
+            ~/.android
+            ~/.config/.android
+          key: ${{ runner.os }}-gradle-v3-${{ hashFiles('android/**/*.gradle*', 'android/**/gradle-wrapper.properties') }}
           restore-keys: |
+            ${{ runner.os }}-gradle-v2-
             ${{ runner.os }}-gradle-
 
       - name: Configure Google Maven Central mirror (avoid 429 rate limits)
@@ -115,9 +117,20 @@ jobs:
       - name: Print APK SHA-1 for Firebase Console
         run: |
           APK_PATH="android/app/build/outputs/apk/debug/app-debug.apk"
+          SHA1_ONLY=$(cd android && ./gradlew :app:signingReport --console=plain --no-daemon | awk '/Variant: debug/{flag=1} /^Variant:/ && !/Variant: debug/{flag=0} flag' | sed -n 's/.*SHA1:[[:space:]]*\([0-9A-Fa-f:]*\).*/\1/p' | head -n 1 || true)
+          if [ -z "$SHA1_ONLY" ]; then
+            APKSIGNER=$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -name apksigner -type f 2>/dev/null | sort -V | tail -n 1 || true)
+            if [ -n "$APKSIGNER" ] && [ -f "$APK_PATH" ]; then
+              RAW_SHA1=$("$APKSIGNER" verify --print-certs "$APK_PATH" | sed -n 's/.*SHA-1 digest: \([0-9a-fA-F]*\).*/\1/p' | head -n 1 || true)
+              if [ -n "$RAW_SHA1" ]; then
+                SHA1_ONLY=$(echo "$RAW_SHA1" | tr 'a-f' 'A-F' | sed 's/../&:/g;s/:$//')
+              fi
+            fi
+          fi
+          echo "SHA1=$SHA1_ONLY"
           echo "### Empreinte SHA-1 de l'APK Debug (à copier dans Firebase Console)" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
-          keytool -printcert -jarfile "$APK_PATH" | grep -E "SHA1:|SHA256:" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "${SHA1_ONLY:-Introuvable}" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload APK artifact
