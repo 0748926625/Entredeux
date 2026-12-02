@@ -35,21 +35,11 @@ export interface UserProfile {
   updatedAt?: unknown;
 }
 
-export interface AiPartner {
+export interface AiTutorConfig {
   id: string;
-  firstName: string;
-  age: number;
-  gender: Gender;
-  city: string;
-  job: string;
-  englishLevel: EnglishLevel;
-  nativeLanguage: NativeLanguage;
-  interests: string[];
-  bio: string;
+  name: string;
+  subtitle: string;
   personaPrompt: string;
-  avatarUrl: string;
-  defaultVoiceEn: string;
-  defaultVoiceFr: string;
   icebreakers: Array<{
     en: string;
     fr: string;

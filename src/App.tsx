@@ -23,10 +23,10 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { MethodView } from './components/MethodView';
 import { NotebookView } from './components/NotebookView';
 import { ProfileModal } from './components/ProfileModal';
+import { AI_TUTOR } from './data/aiTutor';
 import { auth, db, googleProvider, handleFirestoreError, OperationType } from './firebase';
 import { useSpeech } from './hooks/useSpeech';
 import type {
-  AiPartner,
   AppTab,
   Conversation,
   LikeRecord,
@@ -70,7 +70,7 @@ function MainApp() {
     return () => unsub();
   }, []);
 
-  // Ensure private user record exists & subscribe to own profile + published profiles + likes + conversations + vocab
+  // Subscribe to own profile, published members, likes, conversations, and vocab
   useEffect(() => {
     if (!authReady || !user) {
       setCurrentProfile(null);
@@ -85,7 +85,6 @@ function MainApp() {
 
     const uid = user.uid;
 
-    // Sync isolated PII record
     const syncPrivate = async () => {
       const privRef = doc(db, 'userPrivate', uid);
       try {
@@ -310,19 +309,22 @@ function MainApp() {
     setActiveTab('chats');
   };
 
-  const handleStartAiChat = async (partner: AiPartner, icebreaker?: string) => {
-    if (!user) return;
-    const convId = `${user.uid}_${partner.id}`;
+  const handleStartSoloTutor = async () => {
+    if (!user) {
+      void handleSignIn();
+      return;
+    }
+    const convId = `${user.uid}_${AI_TUTOR.id}`;
     const convRef = doc(db, 'conversations', convId);
     const snap = await getDoc(convRef);
     if (!snap.exists()) {
       try {
         await setDoc(convRef, {
           participantA: user.uid,
-          participantB: partner.id,
-          participantIds: [user.uid, partner.id],
+          participantB: AI_TUTOR.id,
+          participantIds: [user.uid, AI_TUTOR.id],
           isAiPartner: true,
-          aiPartnerId: partner.id,
+          aiPartnerId: AI_TUTOR.id,
           aiResponseMode: 'en',
           lastMessagePreviewEn: '',
           lastMessagePreviewFr: '',
@@ -333,9 +335,6 @@ function MainApp() {
       } catch (err) {
         handleFirestoreError(err, OperationType.CREATE, `conversations/${convId}`);
       }
-    }
-    if (icebreaker) {
-      setInitialChatDraft(icebreaker);
     }
     setActiveConversationId(convId);
     setActiveTab('chats');
@@ -510,7 +509,7 @@ function MainApp() {
       )}
 
       {/* Main Content */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-8 py-6 pb-24 md:pb-12">
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-8 py-6 pb-24 md:pb-8">
         {activeTab === 'discover' && (
           <DiscoverView
             currentUserUid={user?.uid ?? null}
@@ -522,7 +521,7 @@ function MainApp() {
             onOpenProfileModal={() => setIsProfileOpen(true)}
             onToggleLike={handleToggleLike}
             onStartMemberChat={handleStartMemberChat}
-            onStartAiChat={handleStartAiChat}
+            onOpenSoloTutor={handleStartSoloTutor}
           />
         )}
 
@@ -534,7 +533,7 @@ function MainApp() {
             conversations={conversations}
             activeConversationId={activeConversationId}
             onSelectConversation={setActiveConversationId}
-            onStartAiChat={handleStartAiChat}
+            onStartSoloTutor={handleStartSoloTutor}
             onSignIn={() => void handleSignIn()}
             enVoices={enVoices}
             frVoices={frVoices}
